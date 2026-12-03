@@ -194,6 +194,21 @@
       compression: 'DEFLATE',
       compressionOptions: { level: 6 }
     });
+    if (window.TravelExpenseAndroid && typeof window.TravelExpenseAndroid.saveWorkbook === 'function') {
+      const encoded = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('无法读取导出的报销表'));
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const comma = result.indexOf(',');
+          if (comma < 0) reject(new Error('无法转换导出的报销表'));
+          else resolve(result.slice(comma + 1));
+        };
+        reader.readAsDataURL(blob);
+      });
+      window.TravelExpenseAndroid.saveWorkbook('差旅费用报销表.xlsx', encoded);
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const link = window.document.createElement('a');
     link.href = url;
@@ -205,3 +220,4 @@
   }
   window.exportTravelWorkbook = exportWorkbook;
 })();
+

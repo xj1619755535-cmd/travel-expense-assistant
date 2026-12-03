@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-expense-assistant-v2';
+const CACHE_NAME = 'travel-expense-assistant-v3';
 const APP_FILES = [
   './', './index.html', './css/app.css', './js/vendor/jszip.min.js',
   './js/template-export.js', './js/app.js', './assets/travel-expense-template.xlsx',
@@ -25,3 +25,4 @@ self.addEventListener('fetch', event => {
     return response;
   }).catch(() => event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
 });
+

@@ -25,6 +25,8 @@
 
 ## 原生安卓 APK
 
+在仓库的“Actions”页运行“Build Android APK”，完成后下载 `travel-expense-assistant-apk` 构建文件并解压，即可得到 `app-debug.apk`。在 Android 手机上打开 APK 安装。该包内置应用页面，首次安装后无需先通过 Chrome 添加桌面。
+
 本项目同时保留 Capacitor 配置。构建 APK 需要 Node.js 18+、JDK 17 和 Android SDK：
 
 ```bash
@@ -36,3 +38,4 @@ cd android
 ```
 
 Debug APK 输出于 `android/app/build/outputs/apk/debug/app-debug.apk`。
+

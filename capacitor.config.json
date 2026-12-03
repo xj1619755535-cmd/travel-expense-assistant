@@ -1,0 +1,6 @@
+{
+  "appId": "com.yt.travelexpense",
+  "appName": "差旅报销助手",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

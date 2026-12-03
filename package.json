@@ -1,0 +1,18 @@
+{
+  "name": "travel-expense-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "离线差旅报销助手",
+  "scripts": {
+    "android:sync": "npx cap sync android",
+    "android:debug": "cd android && gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/core": "5.7.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "5.7.8",
+    "@capacitor/android": "5.7.8"
+  }
+}
+
