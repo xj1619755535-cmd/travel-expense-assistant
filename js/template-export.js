@@ -2,6 +2,11 @@
   'use strict';
   const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const XML_NS = 'http://www.w3.org/XML/1998/namespace';
+  const DRAW_NS = 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+  const DRAW_A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  const OFFICE_REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const PACKAGE_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
   const LABELS = {
     fuel: '加油 / 充电', toll: '过路费', meal: '餐饮费', hotel: '住宿费',
     material: '材料费', vehicle: '车辆杂费', allowance: '餐补 / 补贴'
@@ -149,10 +154,11 @@
     const grandTotal = CATEGORIES.reduce((sum, key) => sum + sums[key], 0);
     setNumber(getCell(totalRow, 'I' + totalRow.getAttribute('r')), grandTotal);
     const photoCount = groups.reduce((sum, group) => sum +
-      group.records.reduce((n, record) => n + (record.photoIds ? record.photoIds.length : 0), 0), 0);
+      group.records.reduce((n, record) => n +
+        (record.photoBlobs ? record.photoBlobs.filter(Boolean).length : (record.photoIds ? record.photoIds.length : 0)), 0), 0);
     const totalRemark = [
       sums.allowance ? '餐补 / 补贴合计 ' + moneyText(sums.allowance) : '',
-      photoCount ? '发票照片合计 ' + photoCount + ' 张（照片保存在本机应用中）' : ''
+      photoCount ? '发票照片合计 ' + photoCount + ' 张（已放入下方粘贴区）' : ''
     ].filter(Boolean).join('；');
     setText(getCell(totalRow, 'J' + totalRow.getAttribute('r')), totalRemark);
   }
@@ -174,6 +180,103 @@
       '                                                        报销日期：' + today());
   }
 
+  async function addInvoicePhotos(zip, sheet, records, extraRows) {
+    const zones = new Map([[11, []], [13, []], [15, []]]);
+    for (const record of records || []) {
+      const baseRow = record.category === 'fuel' || record.category === 'toll' ? 11 :
+        record.category === 'hotel' ? 13 : 15;
+      const zone = zones.get(baseRow);
+      for (const blob of record.photoBlobs || []) {
+        if (!blob || typeof blob.arrayBuffer !== 'function') continue;
+        const bitmap = await createImageBitmap(blob);
+        const image = {
+          width: bitmap.width,
+          height: bitmap.height,
+          data: new Uint8Array(await blob.arrayBuffer())
+        };
+        if (typeof bitmap.close === 'function') bitmap.close();
+        zone.push(image);
+      }
+    }
+
+    const columnStarts = [0, 3, 6, 8];
+    const imageRows = [];
+    let imageIndex = 0;
+    for (const [baseRow, images] of zones) {
+      if (!images.length) continue;
+      const currentRow = baseRow + extraRows;
+      const rowNode = getRows(directChild(sheet, 'sheetData'))
+        .find(row => Number(row.getAttribute('r')) === currentRow);
+      if (!rowNode) throw new Error('报销模板缺少发票粘贴区第 ' + currentRow + ' 行');
+      const gridRows = Math.ceil(images.length / columnStarts.length);
+      rowNode.setAttribute('ht', String(Math.max(200, gridRows * 200)));
+      rowNode.setAttribute('customHeight', '1');
+
+      images.forEach((image, index) => {
+        const gridRow = Math.floor(index / columnStarts.length);
+        const scale = Math.min(300 / image.width, 215 / image.height, 1);
+        const widthPx = Math.max(1, Math.round(image.width * scale));
+        const heightPx = Math.max(1, Math.round(image.height * scale));
+        imageRows.push({
+          image,
+          row: currentRow - 1,
+          rowOffset: gridRow * 2540000 + 238125,
+          column: columnStarts[index % columnStarts.length],
+          columnOffset: 28575,
+          width: widthPx * 9525,
+          height: heightPx * 9525,
+          imageId: ++imageIndex
+        });
+      });
+    }
+    if (!imageRows.length) return 0;
+
+    const drawingParts = imageRows.map(item => {
+      zip.file('xl/media/invoice-' + item.imageId + '.jpg', item.image.data, { compression: 'STORE' });
+      return `<xdr:oneCellAnchor><xdr:from><xdr:col>${item.column}</xdr:col><xdr:colOff>${item.columnOffset}</xdr:colOff><xdr:row>${item.row}</xdr:row><xdr:rowOff>${item.rowOffset}</xdr:rowOff></xdr:from><xdr:ext cx="${item.width}" cy="${item.height}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${item.imageId}" name="发票照片 ${item.imageId}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${item.imageId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${item.width}" cy="${item.height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
+    }).join('');
+    zip.file('xl/drawings/drawing1.xml',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="${DRAW_NS}" xmlns:a="${DRAW_A_NS}" xmlns:r="${OFFICE_REL_NS}">${drawingParts}</xdr:wsDr>`);
+    const drawingRels = imageRows.map(item =>
+      `<Relationship Id="rId${item.imageId}" Type="${OFFICE_REL_NS}/image" Target="../media/invoice-${item.imageId}.jpg"/>`
+    ).join('');
+    zip.file('xl/drawings/_rels/drawing1.xml.rels',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}">${drawingRels}</Relationships>`);
+
+    const parser = new DOMParser();
+    const typesFile = zip.file('[Content_Types].xml');
+    if (!typesFile) throw new Error('报销模板缺少文件类型定义');
+    const typesDoc = parser.parseFromString(await typesFile.async('string'), 'application/xml');
+    const typesRoot = typesDoc.documentElement;
+    if (typesDoc.querySelector('parsererror')) throw new Error('报销模板类型定义无法读取');
+    if (!Array.from(typesRoot.children).some(node => node.localName === 'Default' && node.getAttribute('Extension') === 'jpg')) {
+      const jpeg = typesDoc.createElementNS(CONTENT_TYPES_NS, 'Default');
+      jpeg.setAttribute('Extension', 'jpg');
+      jpeg.setAttribute('ContentType', 'image/jpeg');
+      const firstOverride = Array.from(typesRoot.children).find(node => node.localName === 'Override');
+      if (firstOverride) typesRoot.insertBefore(jpeg, firstOverride);
+      else typesRoot.appendChild(jpeg);
+    }
+    const drawingOverride = typesDoc.createElementNS(CONTENT_TYPES_NS, 'Override');
+    drawingOverride.setAttribute('PartName', '/xl/drawings/drawing1.xml');
+    drawingOverride.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.drawing+xml');
+    typesRoot.appendChild(drawingOverride);
+    zip.file('[Content_Types].xml', new XMLSerializer().serializeToString(typesDoc));
+
+    const relsFile = zip.file('xl/worksheets/_rels/sheet1.xml.rels');
+    if (relsFile) throw new Error('报销模板的工作表已有其他对象，无法安全加入发票照片');
+    zip.file('xl/worksheets/_rels/sheet1.xml.rels',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}"><Relationship Id="rIdTravelExpenseDrawing" Type="${OFFICE_REL_NS}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`);
+    sheet.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:r', OFFICE_REL_NS);
+    const drawing = sheet.ownerDocument.createElementNS(NS, 'drawing');
+    drawing.setAttributeNS(OFFICE_REL_NS, 'r:id', 'rIdTravelExpenseDrawing');
+    const afterDrawing = new Set(['legacyDrawing', 'legacyDrawingHF', 'picture', 'oleObjects', 'controls', 'webPublishItems', 'tableParts', 'extLst']);
+    const insertionPoint = Array.from(sheet.children).find(node => afterDrawing.has(node.localName));
+    if (insertionPoint) sheet.insertBefore(drawing, insertionPoint);
+    else sheet.appendChild(drawing);
+    return imageRows.length;
+  }
+
   async function exportWorkbook(data) {
     const response = await fetch('assets/travel-expense-template.xlsx');
     if (!response.ok) throw new Error('无法读取报销模板，请刷新页面后再试');
@@ -187,6 +290,7 @@
     const groups = groupByDate(data.records || []);
     updateHeading(sheet, data.profile || {}, groups);
     updateRows(sheet, groups);
+    await addInvoicePhotos(zip, sheet, data.records || [], Math.max(0, groups.length - 1));
     zip.file('xl/worksheets/sheet1.xml', new XMLSerializer().serializeToString(workbookDoc));
     const blob = await zip.generateAsync({
       type: 'blob',
