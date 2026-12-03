@@ -1,1 +1,38 @@
-# travel-expense-assistant
+# 差旅报销助手
+
+这是从原网页端移植的移动端 H5。支持七类费用记录、抬头编辑、发票照片保存、分类筛选和按桌面提供的《差旅费用报销表》模板导出 Excel。
+
+## 在线使用
+
+部署到 GitHub Pages 后，用手机浏览器访问页面即可。首次打开需要联网；页面会缓存到手机，之后可离线打开。
+
+## 安卓手机添加到桌面
+
+1. 用 Chrome 打开 GitHub Pages 网址。
+2. 点右上角菜单，选择“安装应用”或“添加到主屏幕”。
+3. 确认后，从手机桌面打开“差旅报销”。
+
+## 数据和模板
+
+- 报销记录、抬头和发票照片只保存在当前手机的浏览器中，不会上传到 GitHub。
+- 导出的文件沿用提供的 Excel 工作簿、表头、样式、合并单元格和发票粘贴区；明细按出差日期汇总，餐补/补贴写在说明栏。
+- 导出表中保留发票照片张数，照片本身保存在应用里，需要粘贴到模板的发票区时可从手机查看。
+- 公开网页仓库只包含清除示例报销数据后的空白模板。
+
+## 本地预览
+
+请用静态服务器打开 `www/` 目录，确保浏览器能使用 IndexedDB 和 Service Worker。直接双击 HTML 文件时，部分浏览器会限制这些能力。
+
+## 原生安卓 APK
+
+本项目同时保留 Capacitor 配置。构建 APK 需要 Node.js 18+、JDK 17 和 Android SDK：
+
+```bash
+npm install
+npx cap add android
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+Debug APK 输出于 `android/app/build/outputs/apk/debug/app-debug.apk`。

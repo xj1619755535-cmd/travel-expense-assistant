@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1a1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="差旅报销">
+<title>差旅费用台账</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+<header class="topbar"><button id="backBtn" class="back hidden">‹ 返回</button><div class="heading"><h1 id="pageTitle">差旅费用台账</h1><p id="pageSub">按月归集 一键出表</p></div><div id="topRight"><select id="homeFilter" aria-label="分类筛选"><option value="all">全部</option></select></div></header>
+<main id="homePage">
+<section class="summary panel"><div class="muted">累计合计</div><div class="total" id="grandTotal">¥0.00</div><div class="muted" id="recordCount">全部记录 0 笔</div></section>
+<section class="panel profile"><div class="section-head"><h2>报销抬头</h2><button id="editProfile" class="textbtn">改抬头</button></div><div class="profile-grid" id="profileValues"></div></section>
+<section class="section"><div class="section-head"><h2>各项合计</h2><span class="muted small">点一项进去记</span></div><div id="categoryGrid" class="category-grid"></div></section>
+<section class="panel recent"><div class="section-head"><h2>最近记录</h2><button id="allRecords" class="textbtn">全部明细 ›</button></div><div id="recentList"></div></section>
+</main>
+<main id="entryPage" class="hidden">
+<section class="panel form-panel">
+<label>出差日期</label><input id="entryDate" type="date"><div class="date-actions"><button data-day="-1">前一天</button><button data-day="0">今天</button><button data-day="1">下一天</button></div>
+<label for="entryAmount">这次金额</label><div class="money-input"><span>¥</span><input id="entryAmount" inputmode="decimal" placeholder="0.00"></div>
+<label for="entryNote">说明（可留空）</label><input id="entryNote" type="text" placeholder="">
+<div class="section-head invoice-head"><label>发票照片（最多 30 张）</label><span class="muted small" id="photoCount">未添加</span></div>
+<label class="upload-btn" for="photoInput">拍照 / 选图</label><input id="photoInput" type="file" accept="image/*" capture="environment" multiple hidden>
+<div id="photoPreview" class="photo-grid"></div>
+<button id="saveRecord" class="primary full">保存这一笔</button>
+</section>
+<section class="panel"><div class="section-head"><h2 id="detailTitle">费用明细</h2><strong id="categoryTotal">¥0.00</strong></div><div id="categoryRecords"></div></section>
+</main>
+<main id="allPage" class="hidden">
+<section class="panel"><div class="section-head"><h2>全部明细</h2><select id="allFilter"><option value="all">全部类别</option></select></div><div id="allList"></div></section>
+</main>
+<footer id="bottomBar"><div class="footer-total">合计 <strong id="footerTotal">¥0.00</strong></div><button id="exportBtn" class="primary">导出 Excel</button><button id="moreBtn" class="secondary">更多</button></footer>
+</div>
+<div id="modal" class="modal hidden"><div class="modal-card"><div class="section-head"><h2 id="modalTitle">编辑抬头</h2><button id="closeModal" class="textbtn">关闭</button></div><div id="modalBody"></div><div class="modal-actions"><button id="cancelModal" class="secondary">取消</button><button id="confirmModal" class="primary">保存</button></div></div></div>
+<div id="toast" class="toast"></div>
+<script src="js/vendor/jszip.min.js"></script><script src="js/template-export.js"></script><script src="js/app.js"></script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body></html>
