@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private byte[] pendingWorkbook;
+    private volatile boolean isHomePage = true;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -26,7 +27,22 @@ public class MainActivity extends BridgeActivity {
         getBridge().getWebView().addJavascriptInterface(new WorkbookBridge(), "TravelExpenseAndroid");
     }
 
+    @Override
+    public void onBackPressed() {
+        if (!isHomePage) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.dispatchEvent(new Event('nativeback'))", null);
+            return;
+        }
+        super.onBackPressed();
+    }
+
     private final class WorkbookBridge {
+        @JavascriptInterface
+        public void setCurrentPage(String page) {
+            isHomePage = "home".equals(page);
+        }
+
         @JavascriptInterface
         public void saveWorkbook(String fileName, String base64Data) {
             mainHandler.post(() -> {

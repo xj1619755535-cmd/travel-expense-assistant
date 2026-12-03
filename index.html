@@ -22,7 +22,7 @@
 <label for="entryAmount">这次金额</label><div class="money-input"><span>¥</span><input id="entryAmount" inputmode="decimal" placeholder="0.00"></div>
 <label for="entryNote">说明（可留空）</label><input id="entryNote" type="text" placeholder="">
 <div class="section-head invoice-head"><label>发票照片（最多 30 张）</label><span class="muted small" id="photoCount">未添加</span></div>
-<label class="upload-btn" for="photoInput">拍照 / 选图</label><input id="photoInput" type="file" accept="image/*" capture="environment" multiple hidden>
+<div class="photo-actions"><label class="upload-btn" for="photoCameraInput">拍照</label><label class="upload-btn" for="photoGalleryInput">从相册导入</label></div><input id="photoCameraInput" type="file" accept="image/*" capture="environment" hidden><input id="photoGalleryInput" type="file" accept="image/*" multiple hidden>
 <div id="photoPreview" class="photo-grid"></div>
 <button id="saveRecord" class="primary full">保存这一笔</button>
 </section>
