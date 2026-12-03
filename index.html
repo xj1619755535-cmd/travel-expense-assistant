@@ -33,7 +33,7 @@
 </main>
 <footer id="bottomBar"><div class="footer-total">合计 <strong id="footerTotal">¥0.00</strong></div><button id="exportBtn" class="primary">导出 Excel</button><button id="moreBtn" class="secondary">更多</button></footer>
 </div>
-<div id="modal" class="modal hidden"><div class="modal-card"><div class="section-head"><h2 id="modalTitle">编辑抬头</h2><button id="closeModal" class="textbtn">关闭</button></div><div id="modalBody"></div><div class="modal-actions"><button id="cancelModal" class="secondary">取消</button><button id="confirmModal" class="primary">保存</button></div></div></div>
+<div id="modal" class="modal hidden"><div class="modal-card"><div class="section-head"><h2 id="modalTitle">编辑抬头</h2><button id="closeModal" class="textbtn">关闭</button></div><div id="modalBody"></div><div class="modal-actions"><button id="cancelModal" class="secondary">取消</button><button id="confirmModal" class="primary">保存</button></div></div></div><div id="continueModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="continueTitle"><div class="modal-card continue-card"><div class="section-head"><h2 id="continueTitle">保存成功</h2><button id="cancelContinueBtn" class="textbtn">取消</button></div><p id="continueMessage" class="continue-message"></p><div class="modal-actions"><button id="returnTodayBtn" class="secondary">返回今天</button><button id="nextDayBtn" class="primary">下一天</button></div></div></div>
 <div id="toast" class="toast"></div>
 <script src="js/vendor/jszip.min.js"></script><script src="js/template-export.js"></script><script src="js/app.js"></script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
